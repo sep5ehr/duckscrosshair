@@ -15,11 +15,7 @@ from crosshair.models import CrosshairSettings, OverlaySettings, ShortcutSetting
 from crosshair.renderer import CrosshairRenderer
 from ui.preview_widget import PreviewWidget, PreviewControls
 from ui.crosshair_controls import CrosshairControls
-<<<<<<< HEAD
 from ui.multi_game_widget import MultiGameWidget
-=======
-from ui.code_import_widget import CodeImportWidget
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
 from overlay.monitor_manager import MonitorManager, MonitorInfo
 from winplatform.hotkeys import get_hotkey_manager, HotkeyManager
 from storage.settings_store import SettingsStore
@@ -32,53 +28,7 @@ class SettingsWindow(QMainWindow):
     overlay_toggled = Signal(bool)
     settings_changed = Signal(AppSettings)
     close_requested = Signal()
-<<<<<<< HEAD
     force_close_requested = Signal()
-=======
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
-
-    def __init__(self, monitor_manager: MonitorManager, settings_store: SettingsStore, parent=None):
-        super().__init__(parent)
-        self.monitor_manager = monitor_manager
-        self.settings_store = settings_store
-        self.hotkey_manager = get_hotkey_manager()
-
-        self._settings = settings_store.get_settings()
-        self._renderer = CrosshairRenderer(self._settings.crosshair)
-        self._save_timer = QTimer()
-        self._save_timer.setSingleShot(True)
-        self._save_timer.setInterval(500)
-        self._save_timer.timeout.connect(self._save_settings)
-
-        self._setup_ui()
-        self._load_settings()
-        self._register_hotkeys()
-
-    def _setup_ui(self):
-        self.setWindowTitle("Crosshair Overlay Settings")
-        self.setMinimumSize(800, 600)
-        self.resize(900, 700)
-
-        # Central widget with tabs
-        central = QWidget()
-        self.setCentralWidget(central)
-        layout = QVBoxLayout(central)
-        layout.setContentsMargins(0, 0, 0, 0)
-
-        # Tab widget
-        self.tabs = QTabWidget()
-        self.tabs.setTabPosition(QTabWidget.TabPosition.North)
-        layout.addWidget(self.tabs)
-
-        # Create tabs
-        self._create_general_tab()
-        self._create_crosshair_tab()
-        self._create_preview_tab()
-<<<<<<< HEAD
-        self._create_games_tab()
-=======
-        self._create_code_tab()
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
         self._create_shortcuts_tab()
         self._create_about_tab()
 
@@ -221,7 +171,6 @@ class SettingsWindow(QMainWindow):
 
         # Controls (right side)
         self.preview_controls = PreviewControls()
-<<<<<<< HEAD
         self.preview_controls.background_changed.connect(self._on_preview_background_changed)
         self.preview_controls.zoom_changed.connect(self.preview_widget.set_zoom)
         self.preview_controls.center_mark_toggled.connect(self.preview_widget.set_show_center_mark)
@@ -234,31 +183,19 @@ class SettingsWindow(QMainWindow):
         else:
             self.preview_controls.bg_combo.setCurrentText("Checkerboard")
 
-=======
-        self.preview_controls.background_changed.connect(self.preview_widget.set_background)
-        self.preview_controls.zoom_changed.connect(self.preview_widget.set_zoom)
-        self.preview_controls.center_mark_toggled.connect(self.preview_widget.set_show_center_mark)
-
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
         # Add to layout with stretch factors
         layout.addWidget(self.preview_widget, 3)
         layout.addWidget(self.preview_controls, 1)
 
         self.tabs.addTab(widget, "Preview")
 
-<<<<<<< HEAD
     def _create_games_tab(self):
         """Create the multi-game (CS2 / VALORANT / Deadlock) code tab."""
-=======
-    def _create_code_tab(self):
-        """Create CS2 Code import/export tab."""
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
         widget = QWidget()
         layout = QHBoxLayout(widget)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(8)
 
-<<<<<<< HEAD
         self.games_widget = MultiGameWidget()
         self.games_widget.set_current_settings(self._settings.crosshair)
         self.games_widget.set_saved_crosshairs(self._settings.saved_crosshairs)
@@ -275,23 +212,6 @@ class SettingsWindow(QMainWindow):
         layout.addWidget(self.games_preview, 1)
 
         self.tabs.addTab(widget, "Games")
-=======
-        self.code_widget = CodeImportWidget()
-        self.code_widget.set_current_settings(self._settings.crosshair)
-        self.code_widget.settings_imported.connect(self._on_code_imported)
-        self.code_widget.code_exported.connect(self._on_code_exported)
-        self.code_widget.validation_result.connect(self._on_validation_result)
-
-        # Preview widget (right side)
-        self.code_preview = PreviewWidget(self._renderer)
-        self.code_preview.setMinimumWidth(200)
-        self.code_preview.setMaximumWidth(250)
-
-        layout.addWidget(self.code_widget, 2)
-        layout.addWidget(self.code_preview, 1)
-
-        self.tabs.addTab(widget, "CS2 Code")
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
 
     def _create_shortcuts_tab(self):
         """Create Keyboard Shortcuts tab."""
@@ -337,7 +257,6 @@ class SettingsWindow(QMainWindow):
         toggle_settings_layout.addWidget(self.toggle_settings_test_btn)
         shortcuts_layout.addRow("Toggle Settings:", toggle_settings_layout)
 
-<<<<<<< HEAD
         # Force close
         force_close_layout = QHBoxLayout()
         self.force_close_edit = QLineEdit(self._settings.shortcuts.force_close)
@@ -350,36 +269,6 @@ class SettingsWindow(QMainWindow):
         force_close_layout.addWidget(self.force_close_test_btn)
         shortcuts_layout.addRow("Force Close:", force_close_layout)
 
-=======
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
-        left_layout.addWidget(shortcuts_group)
-
-        # Conflict detection
-        conflict_group = QGroupBox("Conflict Detection")
-        conflict_layout = QVBoxLayout(conflict_group)
-
-        self.conflict_label = QLabel("No conflicts detected")
-        self.conflict_label.setStyleSheet("color: #4caf50;")
-        conflict_layout.addWidget(self.conflict_label)
-
-        check_conflicts_btn = QPushButton("Check for Conflicts")
-        check_conflicts_btn.clicked.connect(self._check_hotkey_conflicts)
-        conflict_layout.addWidget(check_conflicts_btn)
-
-        left_layout.addWidget(conflict_group)
-
-        # Info
-        info_group = QGroupBox("Information")
-        info_layout = QVBoxLayout(info_group)
-        info_text = QLabel(
-            "Global hotkeys work system-wide, even when the application is not focused.\n"
-<<<<<<< HEAD
-            "Default: F8 = Toggle Overlay, F9 = Toggle Settings, Ctrl+Shift+Q = Force Close\n"
-            "Click a field and press any key combination or mouse button "
-            "(MouseLeft/Right/Middle/X1/X2) to bind it.\n"
-=======
-            "Default: F8 = Toggle Overlay, F9 = Toggle Settings\n"
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
             "Press Esc to cancel key capture."
         )
         info_text.setWordWrap(True)
@@ -391,132 +280,7 @@ class SettingsWindow(QMainWindow):
 
         # Right panel - preview
         self.shortcuts_preview = PreviewWidget(self._renderer)
-<<<<<<< HEAD
         self.shortcuts_preview.set_background(getattr(self._settings, "preview_background", "checkerboard"))
-=======
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
-        self.shortcuts_preview.setMinimumWidth(200)
-        self.shortcuts_preview.setMaximumWidth(250)
-
-        # Add both panels
-        layout.addWidget(left_widget, 2)
-        layout.addWidget(self.shortcuts_preview, 1)
-
-        self.tabs.addTab(widget, "Shortcuts")
-
-    def _create_about_tab(self):
-        """Create About tab."""
-        widget = QWidget()
-        layout = QHBoxLayout(widget)
-        layout.setContentsMargins(8, 8, 8, 8)
-        layout.setSpacing(8)
-
-        # Left panel - info
-        left_widget = QWidget()
-        left_layout = QVBoxLayout(left_widget)
-        left_layout.setContentsMargins(16, 16, 16, 16)
-        left_layout.setSpacing(12)
-        left_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-
-        # App info
-        info_group = QGroupBox("Application")
-        info_layout = QFormLayout(info_group)
-
-        from app.constants import APP_NAME, APP_VERSION
-        import sys
-        import PySide6
-
-        info_layout.addRow("Name:", QLabel(APP_NAME))
-        info_layout.addRow("Version:", QLabel(APP_VERSION))
-        info_layout.addRow("Python:", QLabel(f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"))
-        info_layout.addRow("PySide6:", QLabel(PySide6.__version__))
-
-        left_layout.addWidget(info_group)
-
-        # Limitations
-        limits_group = QGroupBox("Overlay Limitations")
-        limits_layout = QVBoxLayout(limits_group)
-
-        limits_text = QLabel(
-            "• This overlay works best with windowed and borderless-windowed applications.\n"
-            "• Exclusive fullscreen applications (many games) may not display the overlay.\n"
-            "• This is a Windows desktop limitation, not a bug in this application.\n"
-            "• No code injection, memory reading, or anti-cheat bypass is performed.\n"
-            "• The overlay uses standard Windows APIs for transparency and click-through."
-        )
-        limits_text.setWordWrap(True)
-        limits_text.setStyleSheet("color: #666; font-size: 11px;")
-        limits_layout.addWidget(limits_text)
-
-        left_layout.addWidget(limits_group)
-
-        # Troubleshooting
-        trouble_group = QGroupBox("Troubleshooting")
-        trouble_layout = QVBoxLayout(trouble_group)
-
-        trouble_text = QLabel(
-            "If the overlay doesn't appear:\n"
-            "1. Ensure the application is running (check system tray)\n"
-            "2. Check that 'Enable Overlay' is checked in General tab\n"
-            "3. Try disabling 'Click Through' temporarily\n"
-            "4. Check the correct monitor is selected\n"
-            "5. For games: use Borderless Windowed mode instead of Exclusive Fullscreen\n"
-            "6. Some anti-cheat software may block overlays"
-        )
-        trouble_text.setWordWrap(True)
-        trouble_text.setStyleSheet("color: #666; font-size: 11px;")
-        trouble_layout.addWidget(trouble_text)
-
-        left_layout.addWidget(trouble_group)
-
-        left_layout.addStretch()
-
-        # Right panel - preview
-        self.about_preview = PreviewWidget(self._renderer)
-        self.about_preview.setMinimumWidth(200)
-        self.about_preview.setMaximumWidth(250)
-
-        # Add both panels
-        layout.addWidget(left_widget, 2)
-        layout.addWidget(self.about_preview, 1)
-
-        self.tabs.addTab(widget, "About")
-
-    def _load_settings(self):
-        """Load settings into UI."""
-        s = self._settings
-
-        # General
-        self.overlay_enable_check.setChecked(s.overlay.enabled)
-        self.always_on_top_check.setChecked(s.overlay.always_on_top)
-        self.click_through_check.setChecked(s.overlay.click_through)
-        self.overlay_opacity_spin.setValue(int(s.overlay.opacity * 100))
-
-        # Monitor
-        self._update_monitor_list()
-        idx = self.monitor_combo.findData(s.overlay.monitor_id)
-        if idx >= 0:
-            self.monitor_combo.setCurrentIndex(idx)
-
-        # Crosshair
-        self.crosshair_controls.load_settings(s.crosshair)
-
-        # Preview
-        self.preview_controls.bg_combo.setCurrentText(
-            self._get_preview_background_name()
-        )
-        self.preview_controls.zoom_slider.setValue(100)
-        self.preview_controls.zoom_spin.setValue(100)
-
-        # Shortcuts
-        self.toggle_overlay_edit.setText(s.shortcuts.toggle_overlay)
-        self.toggle_settings_edit.setText(s.shortcuts.toggle_settings)
-
-        # Code widget
-<<<<<<< HEAD
-=======
-        self.code_widget.set_current_settings(s.crosshair)
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
 
     def _get_preview_background_name(self) -> str:
         # This would come from settings if we stored it
@@ -563,39 +327,11 @@ class SettingsWindow(QMainWindow):
             self._on_hotkey_toggle_settings,
             "Toggle Settings"
         )
-<<<<<<< HEAD
         self.hotkey_manager.register_hotkey(
             s.force_close,
             self._on_hotkey_force_close,
             "Force Close"
         )
-=======
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
-
-    def _unregister_hotkeys(self):
-        """Unregister all hotkeys."""
-        self.hotkey_manager.unregister_all()
-
-    def _on_hotkey_toggle_overlay(self):
-        """Hotkey callback for toggle overlay."""
-        self.overlay_toggled.emit(not self._settings.overlay.enabled)
-
-    def _on_hotkey_toggle_settings(self):
-        """Hotkey callback for toggle settings."""
-        if self.isVisible():
-            self.hide()
-        else:
-            self.show()
-            self.raise_()
-            self.activateWindow()
-
-<<<<<<< HEAD
-    def _on_hotkey_force_close(self):
-        """Hotkey callback for force close."""
-        self.force_close_requested.emit()
-
-=======
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
     def _on_overlay_toggled(self, enabled: bool):
         """Handle overlay enable/disable."""
         self._settings.overlay.enabled = enabled
@@ -663,12 +399,8 @@ class SettingsWindow(QMainWindow):
         self.preview_widget.update()
         self.general_preview.update()
         self.crosshair_preview.update()
-<<<<<<< HEAD
         self.games_widget.set_current_settings(settings)
         self.games_widget.set_saved_crosshairs(self._settings.saved_crosshairs)
-=======
-        self.code_widget.set_current_settings(settings)
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
         self._mark_dirty()
 
     def _on_reset_crosshair(self):
@@ -683,7 +415,6 @@ class SettingsWindow(QMainWindow):
         self._mark_dirty()
         self._show_status(f"Imported {format_name}")
 
-<<<<<<< HEAD
     def _on_preview_background_changed(self, background: str):
         """Apply the preview-tab background to every sidebar preview and persist it."""
         self._settings.preview_background = background
@@ -699,59 +430,11 @@ class SettingsWindow(QMainWindow):
         self._settings.saved_crosshairs = list(presets or [])
         self._mark_dirty()
 
-=======
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
-    def _on_code_exported(self, share_code: str, warnings: list):
-        """Handle exported share code."""
-        self._show_status("Share code exported")
-
-    def _on_validation_result(self, valid: bool, format_name: str, warnings: list):
-        """Handle validation result."""
-        if valid:
-            self._show_status(f"Valid {format_name}")
-        else:
-            self._show_status("Invalid share code")
-
-    def _on_settings_saved(self, settings: AppSettings):
-        """Handle settings saved signal."""
-        self._show_status("Saved", 2000)
-
-    def _on_save_error(self, error: str):
-        """Handle save error."""
-        self._show_status(f"Save error: {error}", 5000)
-
-    def _mark_dirty(self):
-        """Mark settings as dirty for debounced save."""
-        self.settings_store.update_full_settings(self._settings)
-        self.settings_changed.emit(self._settings)
-
-    def _save_settings(self):
-        """Force save settings."""
-        self.settings_store.force_save()
-
-    def _show_status(self, message: str, timeout: int = 0):
-        """Show status message."""
-        self.status_label.setText(message)
-        if timeout > 0:
-            QTimer.singleShot(timeout, lambda: self.status_label.setText("Ready"))
-
-    def _test_hotkey(self, name: str):
-        """Test a hotkey by triggering its callback."""
-        if name == "toggle_overlay":
-            self._on_hotkey_toggle_overlay()
-        elif name == "toggle_settings":
-            self._on_hotkey_toggle_settings()
-<<<<<<< HEAD
-        elif name == "force_close":
-            self._on_hotkey_force_close()
-=======
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
 
     def _check_hotkey_conflicts(self):
         """Check for hotkey conflicts."""
         conflicts = []
 
-<<<<<<< HEAD
         edits = [
             ("Toggle Overlay", self.toggle_overlay_edit.text()),
             ("Toggle Settings", self.toggle_settings_edit.text()),
@@ -765,16 +448,6 @@ class SettingsWindow(QMainWindow):
             for j in range(i + 1, len(edits)):
                 if edits[i][1].upper() == edits[j][1].upper() and edits[i][1]:
                     conflicts.append("%s and %s use the same key" % (edits[i][0], edits[j][0]))
-=======
-        # Check toggle overlay
-        conflicts.extend(self.hotkey_manager.check_conflicts(self.toggle_overlay_edit.text()))
-        # Check toggle settings
-        conflicts.extend(self.hotkey_manager.check_conflicts(self.toggle_settings_edit.text()))
-
-        # Check duplicates between the two
-        if self.toggle_overlay_edit.text().upper() == self.toggle_settings_edit.text().upper():
-            conflicts.append("Toggle Overlay and Toggle Settings use the same key")
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
 
         if conflicts:
             self.conflict_label.setText("Conflicts: " + ", ".join(conflicts))
@@ -783,7 +456,6 @@ class SettingsWindow(QMainWindow):
             self.conflict_label.setText("No conflicts detected")
             self.conflict_label.setStyleSheet("color: #4caf50;")
 
-<<<<<<< HEAD
     def _shortcut_edits(self):
         """All bindable shortcut input fields with their settings attribute."""
         edits = []
@@ -827,23 +499,11 @@ class SettingsWindow(QMainWindow):
             # Esc cancels capture without changing the binding
             if key == Qt.Key.Key_Escape and not (modifiers & ~Qt.KeyboardModifier.NoModifier):
                 return True
-=======
-    def eventFilter(self, obj, event):
-        """Event filter for key capture in shortcut fields."""
-        from PySide6.QtCore import QEvent
-        from PySide6.QtGui import QKeyEvent
-
-        if event.type() == QEvent.Type.KeyPress and obj in (self.toggle_overlay_edit, self.toggle_settings_edit):
-            key_event = event
-            key = key_event.key()
-            modifiers = key_event.modifiers()
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
 
             # Ignore modifier-only presses
             if key in (Qt.Key.Key_Control, Qt.Key.Key_Shift, Qt.Key.Key_Alt, Qt.Key.Key_Meta):
                 return True
 
-<<<<<<< HEAD
             parts = self._modifier_parts(modifiers)
             key_name = self._key_to_string(key)
             if key_name and (modifiers & Qt.KeyboardModifier.KeypadModifier) \
@@ -854,42 +514,10 @@ class SettingsWindow(QMainWindow):
 
             if parts:
                 self._apply_shortcut(obj, edits[obj], "+".join(parts))
-=======
-            # Build key string
-            parts = []
-            if modifiers & Qt.KeyboardModifier.ControlModifier:
-                parts.append("Ctrl")
-            if modifiers & Qt.KeyboardModifier.ShiftModifier:
-                parts.append("Shift")
-            if modifiers & Qt.KeyboardModifier.AltModifier:
-                parts.append("Alt")
-            if modifiers & Qt.KeyboardModifier.MetaModifier:
-                parts.append("Win")
-
-            # Get key name
-            key_name = self._key_to_string(key)
-            if key_name:
-                parts.append(key_name)
-
-            hotkey_str = "+".join(parts)
-            obj.setText(hotkey_str)
-
-            # Update settings
-            if obj == self.toggle_overlay_edit:
-                self._settings.shortcuts.toggle_overlay = hotkey_str
-            else:
-                self._settings.shortcuts.toggle_settings = hotkey_str
-
-            # Re-register hotkeys
-            self.hotkey_manager.unregister_all()
-            self._register_hotkeys()
-
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
             return True
 
         return super().eventFilter(obj, event)
 
-<<<<<<< HEAD
     def _modifier_parts(self, modifiers) -> list:
         parts = []
         if modifiers & Qt.KeyboardModifier.ControlModifier:
@@ -909,37 +537,6 @@ class SettingsWindow(QMainWindow):
         self.hotkey_manager.unregister_all()
         self._register_hotkeys()
 
-=======
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
-    def _key_to_string(self, key: int) -> str:
-        """Convert Qt key to string."""
-        key_map = {
-            Qt.Key.Key_Escape: "Esc",
-            Qt.Key.Key_Tab: "Tab",
-            Qt.Key.Key_Backspace: "Backspace",
-            Qt.Key.Key_Return: "Enter",
-            Qt.Key.Key_Enter: "Enter",
-            Qt.Key.Key_Space: "Space",
-            Qt.Key.Key_F1: "F1", Qt.Key.Key_F2: "F2", Qt.Key.Key_F3: "F3",
-            Qt.Key.Key_F4: "F4", Qt.Key.Key_F5: "F5", Qt.Key.Key_F6: "F6",
-            Qt.Key.Key_F7: "F7", Qt.Key.Key_F8: "F8", Qt.Key.Key_F9: "F9",
-            Qt.Key.Key_F10: "F10", Qt.Key.Key_F11: "F11", Qt.Key.Key_F12: "F12",
-<<<<<<< HEAD
-            Qt.Key.Key_Left: "Left", Qt.Key.Key_Up: "Up",
-            Qt.Key.Key_Right: "Right", Qt.Key.Key_Down: "Down",
-            Qt.Key.Key_Home: "Home", Qt.Key.Key_End: "End",
-            Qt.Key.Key_PageUp: "PageUp", Qt.Key.Key_PageDown: "PageDown",
-            Qt.Key.Key_Insert: "Insert", Qt.Key.Key_Delete: "Delete",
-            Qt.Key.Key_Print: "PrintScreen", Qt.Key.Key_ScrollLock: "ScrollLock",
-            Qt.Key.Key_Pause: "Pause",
-            Qt.Key.Key_Minus: "Minus", Qt.Key.Key_Equal: "Equal",
-        }
-        for i in range(10):
-            key_map[Qt.Key.Key_0 + i] = str(i)
-            key_map[Qt.Key.Key_F1 + i] = "F%d" % (i + 1)
-=======
-        }
->>>>>>> 3dea2aeecbaf60ffca7845c44bb6e5ef98fe9d21
 
         if key in key_map:
             return key_map[key]
