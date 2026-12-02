@@ -44,6 +44,35 @@ class SettingsWindow(QMainWindow):
         self.settings_store.settings_changed.connect(self._on_settings_saved)
         self.settings_store.save_error.connect(self._on_save_error)
 
+    def _setup_ui(self):
+        """Build the complete settings window and connect persistence signals."""
+        self.setWindowTitle("DucksCrosshair Settings")
+        self.setMinimumSize(800, 600)
+        self.resize(900, 700)
+
+        central = QWidget(self)
+        self.setCentralWidget(central)
+        layout = QVBoxLayout(central)
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        self.tabs = QTabWidget()
+        self.tabs.setTabPosition(QTabWidget.TabPosition.North)
+        layout.addWidget(self.tabs)
+
+        self._create_general_tab()
+        self._create_crosshair_tab()
+        self._create_preview_tab()
+        self._create_games_tab()
+        self._create_shortcuts_tab()
+        self._create_about_tab()
+
+        self.status_label = QLabel("Ready")
+        self.statusBar().addWidget(self.status_label)
+        self.statusBar().setSizeGripEnabled(False)
+
+        self.settings_store.settings_changed.connect(self._on_settings_saved)
+        self.settings_store.save_error.connect(self._on_save_error)
+
     def _create_general_tab(self):
         """Create General settings tab."""
         widget = QWidget()
@@ -412,6 +441,50 @@ class SettingsWindow(QMainWindow):
     def _on_hotkey_force_close(self):
         """Request a clean application shutdown from the emergency shortcut."""
         self.force_close_requested.emit()
+
+    def _on_hotkey_toggle_overlay(self):
+        """Toggle the overlay from its global shortcut."""
+        self.overlay_toggled.emit(not self._settings.overlay.enabled)
+
+    def _on_hotkey_toggle_settings(self):
+        """Show or hide the settings window from its global shortcut."""
+        if self.isVisible():
+            self.hide()
+        else:
+            self.show()
+            self.raise_()
+            self.activateWindow()
+
+    def _on_settings_saved(self, _settings: AppSettings):
+        self._show_status("Saved", 2000)
+
+    def _on_save_error(self, error: str):
+        self._show_status("Save error: " + str(error), 5000)
+
+    def _on_code_exported(self, _code: str, _warnings: list):
+        self._show_status("Share code exported", 3000)
+
+    def _show_status(self, message: str, timeout: int = 0):
+        self.status_label.setText(message)
+        if timeout > 0:
+            QTimer.singleShot(timeout, lambda: self.status_label.setText("Ready"))
+
+    def _mark_dirty(self):
+        """Persist the current settings through the store's debounced writer."""
+        self.settings_store.update_full_settings(self._settings)
+        self.settings_changed.emit(self._settings)
+
+    def _save_settings(self):
+        self.settings_store.force_save()
+
+    def _test_hotkey(self, name: str):
+        """Test the selected shortcut action without waiting for a key event."""
+        if name == "toggle_overlay":
+            self._on_hotkey_toggle_overlay()
+        elif name == "toggle_settings":
+            self._on_hotkey_toggle_settings()
+        elif name == "force_close":
+            self._on_hotkey_force_close()
 
     def _on_overlay_toggled(self, enabled: bool):
         """Handle overlay enable/disable."""
