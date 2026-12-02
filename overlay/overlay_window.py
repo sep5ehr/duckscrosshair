@@ -32,6 +32,11 @@ class OverlayWindow(QWidget):
         self.crosshair_settings = CrosshairSettings()
         self.renderer = CrosshairRenderer(self.crosshair_settings)
 
+        # Reassert TOPMOST for legacy DirectX games running in windowed/borderless mode.
+        self._topmost_timer = QTimer(self)
+        self._topmost_timer.setInterval(1200)
+        self._topmost_timer.timeout.connect(self._keep_topmost)
+
         # Window setup - use Qt's native transparency (no Windows API layering)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
@@ -59,6 +64,11 @@ class OverlayWindow(QWidget):
 
         # Update position
         self._update_position()
+        if self.isVisible() and self.settings.always_on_top:
+            self._topmost_timer.start()
+            QTimer.singleShot(0, self._keep_topmost)
+        else:
+            self._topmost_timer.stop()
 
         # Trigger repaint
         self.update()
@@ -98,12 +108,38 @@ class OverlayWindow(QWidget):
 
     def set_enabled(self, enabled: bool):
         """Enable or disable the overlay."""
-        if enabled and not self.isVisible():
-            self.show()
+        if enabled:
+            if not self.isVisible():
+                self.show()
+            if self.settings.always_on_top:
+                self._topmost_timer.start()
+                QTimer.singleShot(0, self._keep_topmost)
             logger.info("Overlay enabled")
-        elif not enabled and self.isVisible():
-            self.hide()
+        else:
+            self._topmost_timer.stop()
+            if self.isVisible():
+                self.hide()
             logger.info("Overlay disabled")
+
+    def _keep_topmost(self):
+        """Keep the transparent overlay above ordinary windows without stealing focus.
+
+        This helps with legacy DirectX games in windowed/borderless mode. Windows
+        exclusive-fullscreen presentation can still bypass desktop overlays.
+        """
+        if not self.isVisible() or not self.settings.always_on_top:
+            return
+        try:
+            import sys
+            if sys.platform == "win32":
+                from ctypes import windll
+                hwnd = int(self.winId())
+                windll.user32.SetWindowPos(
+                    hwnd, -1, 0, 0, 0, 0,
+                    0x0001 | 0x0002 | 0x0010  # NOSIZE | NOMOVE | NOACTIVATE
+                )
+        except Exception as exc:
+            logger.debug("Could not reassert overlay TOPMOST state: %s", exc)
 
     def set_monitor(self, monitor_id: str):
         """Change the monitor the overlay is displayed on."""
