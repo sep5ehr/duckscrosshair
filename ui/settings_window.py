@@ -421,23 +421,21 @@ class SettingsWindow(QMainWindow):
         self._update_monitor_list()
 
     def _register_hotkeys(self):
-        """Register global hotkeys from settings."""
-        s = self._settings.shortcuts
-        self.hotkey_manager.register_hotkey(
-            s.toggle_overlay,
-            self._on_hotkey_toggle_overlay,
-            "Toggle Overlay"
-        )
-        self.hotkey_manager.register_hotkey(
-            s.toggle_settings,
-            self._on_hotkey_toggle_settings,
-            "Toggle Settings"
-        )
-        self.hotkey_manager.register_hotkey(
-            s.force_close,
-            self._on_hotkey_force_close,
-            "Force Close"
-        )
+        """Register shortcuts and report failures instead of silently ignoring them."""
+        self.hotkey_manager.unregister_all()
+        shortcuts = self._settings.shortcuts
+        bindings = [
+            ("Toggle Overlay", shortcuts.toggle_overlay, self._on_hotkey_toggle_overlay),
+            ("Toggle Settings", shortcuts.toggle_settings, self._on_hotkey_toggle_settings),
+            ("Force Close", shortcuts.force_close, self._on_hotkey_force_close),
+        ]
+        failed = []
+        for label, sequence, callback in bindings:
+            if not sequence or self.hotkey_manager.register_hotkey(sequence, callback, label) is None:
+                failed.append(label)
+        if failed:
+            self._show_status("Could not register shortcut(s): " + ", ".join(failed), 6000)
+
     def _on_hotkey_force_close(self):
         """Request a clean application shutdown from the emergency shortcut."""
         self.force_close_requested.emit()
@@ -587,22 +585,25 @@ class SettingsWindow(QMainWindow):
 
 
     def _check_hotkey_conflicts(self):
-        """Check for hotkey conflicts."""
-        conflicts = []
-
+        """Check malformed shortcuts and duplicates within this application."""
         edits = [
             ("Toggle Overlay", self.toggle_overlay_edit.text()),
             ("Toggle Settings", self.toggle_settings_edit.text()),
             ("Force Close", self.force_close_edit.text()),
         ]
-        for _label, text in edits:
-            conflicts.extend(self.hotkey_manager.check_conflicts(text))
-
-        # Check duplicates between any two shortcuts
-        for i in range(len(edits)):
-            for j in range(i + 1, len(edits)):
-                if edits[i][1].upper() == edits[j][1].upper() and edits[i][1]:
-                    conflicts.append("%s and %s use the same key" % (edits[i][0], edits[j][0]))
+        conflicts = []
+        parsed = []
+        for label, sequence in edits:
+            key, _mods, mouse = self.hotkey_manager.parse_hotkey_string_ex(sequence)
+            if not key and not mouse:
+                conflicts.append(label + " has an invalid key")
+            normalized = sequence.strip().upper()
+            if normalized:
+                parsed.append((label, normalized))
+        for i in range(len(parsed)):
+            for j in range(i + 1, len(parsed)):
+                if parsed[i][1] == parsed[j][1]:
+                    conflicts.append("%s and %s use the same shortcut" % (parsed[i][0], parsed[j][0]))
 
         if conflicts:
             self.conflict_label.setText("Conflicts: " + ", ".join(conflicts))
@@ -623,15 +624,22 @@ class SettingsWindow(QMainWindow):
         return edits
 
     def eventFilter(self, obj, event):
-        """Event filter for key/mouse capture in shortcut fields."""
+        """Capture a shortcut after the user focuses its input field."""
         from PySide6.QtCore import QEvent
 
         edits = dict((edit, attr) for edit, attr in self._shortcut_edits())
         if obj not in edits:
             return super().eventFilter(obj, event)
 
-        # Mouse button capture
         if event.type() == QEvent.Type.MouseButtonPress:
+            # First click focuses the field. A second click records a mouse button,
+            # avoiding the common bug where merely focusing the field binds MouseLeft.
+            if getattr(self, "_mouse_capture_armed", None) is not obj:
+                self._mouse_capture_armed = obj
+                obj.setFocus()
+                self._show_status("Press a keyboard shortcut, or click the field again to bind a mouse button.")
+                return False
+            self._mouse_capture_armed = None
             button_names = {
                 Qt.MouseButton.LeftButton: "MouseLeft",
                 Qt.MouseButton.RightButton: "MouseRight",
@@ -640,34 +648,27 @@ class SettingsWindow(QMainWindow):
                 Qt.MouseButton.ForwardButton: "MouseX2",
             }
             name = button_names.get(event.button())
-            if not name:
-                return super().eventFilter(obj, event)
-            parts = self._modifier_parts(event.modifiers())
-            parts.append(name)
-            self._apply_shortcut(obj, edits[obj], "+".join(parts))
-            return True
+            if name:
+                parts = self._modifier_parts(event.modifiers())
+                parts.append(name)
+                self._apply_shortcut(obj, edits[obj], "+".join(parts))
+                return True
+            return super().eventFilter(obj, event)
 
         if event.type() == QEvent.Type.KeyPress:
             key = event.key()
             modifiers = event.modifiers()
-
-            # Esc cancels capture without changing the binding
             if key == Qt.Key.Key_Escape and not (modifiers & ~Qt.KeyboardModifier.NoModifier):
+                self._mouse_capture_armed = None
                 return True
-
-            # Ignore modifier-only presses
             if key in (Qt.Key.Key_Control, Qt.Key.Key_Shift, Qt.Key.Key_Alt, Qt.Key.Key_Meta):
                 return True
-
             parts = self._modifier_parts(modifiers)
             key_name = self._key_to_string(key)
-            if key_name and (modifiers & Qt.KeyboardModifier.KeypadModifier) \
-                    and len(key_name) == 1 and key_name.isdigit():
+            if key_name and (modifiers & Qt.KeyboardModifier.KeypadModifier) and len(key_name) == 1 and key_name.isdigit():
                 key_name = "Num" + key_name
             if key_name:
                 parts.append(key_name)
-
-            if parts:
                 self._apply_shortcut(obj, edits[obj], "+".join(parts))
             return True
 
@@ -689,20 +690,7 @@ class SettingsWindow(QMainWindow):
         obj.setText(hotkey_str)
         setattr(self._settings.shortcuts, attr, hotkey_str)
         self._mark_dirty()
-        self.hotkey_manager.unregister_all()
         self._register_hotkeys()
-
-
-        if key in key_map:
-            return key_map[key]
-
-        # Single character keys
-        if Qt.Key.Key_A <= key <= Qt.Key.Key_Z:
-            return chr(key - Qt.Key.Key_A + ord('A'))
-        if Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
-            return chr(key - Qt.Key.Key_0 + ord('0'))
-
-        return ""
 
     def _key_to_string(self, key: int) -> str:
         """Convert Qt key codes to names understood by the global hotkey manager."""
