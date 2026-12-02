@@ -2,6 +2,7 @@
 
 import os
 import sys
+import logging
 from PySide6.QtCore import Qt, Signal, Slot, QTimer, QPoint
 from PySide6.QtGui import QAction, QIcon, QPixmap, QColor
 from PySide6.QtWidgets import (
@@ -19,6 +20,8 @@ from ui.multi_game_widget import MultiGameWidget
 from overlay.monitor_manager import MonitorManager, MonitorInfo
 from winplatform.hotkeys import get_hotkey_manager, HotkeyManager
 from storage.settings_store import SettingsStore
+
+logger = logging.getLogger(__name__)
 
 
 class SettingsWindow(QMainWindow):
@@ -282,9 +285,40 @@ class SettingsWindow(QMainWindow):
         self.shortcuts_preview = PreviewWidget(self._renderer)
         self.shortcuts_preview.set_background(getattr(self._settings, "preview_background", "checkerboard"))
 
+    def _load_settings(self):
+        """Load persisted settings into every settings control."""
+        s = self._settings
+
+        self.overlay_enable_check.setChecked(s.overlay.enabled)
+        self.always_on_top_check.setChecked(s.overlay.always_on_top)
+        self.click_through_check.setChecked(s.overlay.click_through)
+        self.overlay_opacity_spin.setValue(int(s.overlay.opacity * 100))
+
+        self._update_monitor_list()
+        monitor_index = self.monitor_combo.findData(s.overlay.monitor_id)
+        if monitor_index >= 0:
+            self.monitor_combo.setCurrentIndex(monitor_index)
+
+        self.crosshair_controls.load_settings(s.crosshair)
+        background = str(getattr(s, "preview_background", "checkerboard")).lower()
+        self.preview_controls.bg_combo.setCurrentText(background.capitalize())
+        for name in ("general_preview", "crosshair_preview", "preview_widget",
+                     "games_preview", "shortcuts_preview", "about_preview"):
+            preview = getattr(self, name, None)
+            if preview is not None:
+                preview.set_background(background)
+
+        self.toggle_overlay_edit.setText(s.shortcuts.toggle_overlay)
+        self.toggle_settings_edit.setText(s.shortcuts.toggle_settings)
+        if hasattr(self, "force_close_edit"):
+            self.force_close_edit.setText(s.shortcuts.force_close)
+
+        self.games_widget.set_current_settings(s.crosshair)
+        self.games_widget.set_saved_crosshairs(s.saved_crosshairs)
+
     def _get_preview_background_name(self) -> str:
-        # This would come from settings if we stored it
-        return "Checkerboard"
+        """Return the persisted preview background in combo-box display format."""
+        return str(getattr(self._settings, "preview_background", "checkerboard")).capitalize()
 
     def _update_monitor_list(self):
         """Update monitor combo box."""
@@ -396,17 +430,18 @@ class SettingsWindow(QMainWindow):
         """Handle crosshair settings change."""
         self._settings.crosshair = settings
         self._renderer.update_settings(settings)
-        self.preview_widget.update()
-        self.general_preview.update()
-        self.crosshair_preview.update()
+        for name in ("general_preview", "crosshair_preview", "preview_widget",
+                     "games_preview", "shortcuts_preview", "about_preview"):
+            preview = getattr(self, name, None)
+            if preview is not None:
+                preview.update()
         self.games_widget.set_current_settings(settings)
         self.games_widget.set_saved_crosshairs(self._settings.saved_crosshairs)
         self._mark_dirty()
 
     def _on_reset_crosshair(self):
         """Reset crosshair to defaults."""
-        from app.constants import DEFAULT_CROSSHAIR
-        self.crosshair_controls.load_settings(DEFAULT_CROSSHAIR)
+        self.crosshair_controls.load_settings(CrosshairSettings())
 
     def _on_code_imported(self, settings: CrosshairSettings, warnings: list, format_name: str):
         """Handle imported share code settings."""
@@ -419,11 +454,11 @@ class SettingsWindow(QMainWindow):
         """Apply the preview-tab background to every sidebar preview and persist it."""
         self._settings.preview_background = background
         self._mark_dirty()
-        for w in (getattr(self, "preview_widget", None),
-                  getattr(self, "games_preview", None),
-                  getattr(self, "shortcuts_preview", None)):
-            if w is not None:
-                w.set_background(background)
+        for name in ("general_preview", "crosshair_preview", "preview_widget",
+                     "games_preview", "shortcuts_preview", "about_preview"):
+            preview = getattr(self, name, None)
+            if preview is not None:
+                preview.set_background(background)
 
     def _on_presets_changed(self, presets: list):
         """Persist saved crosshair presets from the Games tab."""
