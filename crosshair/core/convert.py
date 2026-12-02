@@ -39,7 +39,7 @@ def cs2_to_universal(settings: dict, report: ConversionReport) -> UniversalCross
     report.converted.append("center_dot.enabled")
 
     gap = settings.get("gap", 4)
-    u.inner_lines.enabled = True
+    u.inner_lines.enabled = bool(settings.get("length", 8))
     u.inner_lines.thickness = settings.get("thickness", 2)
     u.inner_lines.length = settings.get("length", 8)
     u.inner_lines.offset = abs(gap) if isinstance(gap, (int, float)) else 4
