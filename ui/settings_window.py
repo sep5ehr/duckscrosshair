@@ -704,6 +704,33 @@ class SettingsWindow(QMainWindow):
 
         return ""
 
+    def _key_to_string(self, key: int) -> str:
+        """Convert Qt key codes to names understood by the global hotkey manager."""
+        key_map = {
+            Qt.Key.Key_Escape: "Esc", Qt.Key.Key_Tab: "Tab",
+            Qt.Key.Key_Backspace: "Backspace", Qt.Key.Key_Return: "Enter",
+            Qt.Key.Key_Enter: "Enter", Qt.Key.Key_Space: "Space",
+            Qt.Key.Key_F1: "F1", Qt.Key.Key_F2: "F2", Qt.Key.Key_F3: "F3",
+            Qt.Key.Key_F4: "F4", Qt.Key.Key_F5: "F5", Qt.Key.Key_F6: "F6",
+            Qt.Key.Key_F7: "F7", Qt.Key.Key_F8: "F8", Qt.Key.Key_F9: "F9",
+            Qt.Key.Key_F10: "F10", Qt.Key.Key_F11: "F11", Qt.Key.Key_F12: "F12",
+            Qt.Key.Key_Left: "Left", Qt.Key.Key_Up: "Up",
+            Qt.Key.Key_Right: "Right", Qt.Key.Key_Down: "Down",
+            Qt.Key.Key_Home: "Home", Qt.Key.Key_End: "End",
+            Qt.Key.Key_PageUp: "PageUp", Qt.Key.Key_PageDown: "PageDown",
+            Qt.Key.Key_Insert: "Insert", Qt.Key.Key_Delete: "Delete",
+            Qt.Key.Key_Print: "PrintScreen", Qt.Key.Key_ScrollLock: "ScrollLock",
+            Qt.Key.Key_Pause: "Pause", Qt.Key.Key_Minus: "Minus",
+            Qt.Key.Key_Equal: "Equal",
+        }
+        if key in key_map:
+            return key_map[key]
+        if Qt.Key.Key_A <= key <= Qt.Key.Key_Z:
+            return chr(key - Qt.Key.Key_A + ord("A"))
+        if Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
+            return chr(key - Qt.Key.Key_0 + ord("0"))
+        return ""
+
     def closeEvent(self, event):
         """Handle close event - hide instead of close."""
         event.ignore()
