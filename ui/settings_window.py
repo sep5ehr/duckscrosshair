@@ -690,6 +690,7 @@ class SettingsWindow(QMainWindow):
         obj.setText(hotkey_str)
         setattr(self._settings.shortcuts, attr, hotkey_str)
         self._mark_dirty()
+        self._mouse_capture_armed = None
         self._register_hotkeys()
 
     def _key_to_string(self, key: int) -> str:
