@@ -3,10 +3,38 @@
 import pytest
 
 from crosshair.core import detect_crosshair_format, convert_crosshair, decode_to_universal
+from crosshair.codecs.cs2 import encode_cs2_crosshair
+from crosshair.core.app_model import universal_to_app
+from crosshair.validation import validate_crosshair_settings
 from tests.fixtures import (
     CS2_LEGACY_V1, CS2_V1, VALORANT_CODES, DEADLOCK_CODES,
 )
 
+
+def test_cs2_dot_only_import_preserves_dot_and_zero_line_length():
+    encoded = encode_cs2_crosshair({
+        "format": "cs2-v1",
+        "style": 9,
+        "center_dot_enabled": True,
+        "length": 0,
+        "gap": 0,
+    })
+    assert encoded.success, encoded.error
+
+    detected = detect_crosshair_format(encoded.code)
+    assert detected.valid and detected.game == "cs2"
+    assert detected.settings["center_dot_enabled"] is True
+    assert detected.settings["length"] == 0
+
+    _detected, universal, _report = decode_to_universal(encoded.code)
+    app_settings = universal_to_app(universal)
+    assert app_settings.center_dot is True
+    assert app_settings.length == 0
+    assert app_settings.style == 9
+
+    validated, warnings = validate_crosshair_settings(app_settings)
+    assert validated.style == 9
+    assert validated.length == 0
 
 def test_detect_cs2_legacy():
     d = detect_crosshair_format(CS2_LEGACY_V1[0][0])
