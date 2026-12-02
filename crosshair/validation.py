@@ -20,7 +20,7 @@ VALIDATION_RANGES = {
     "split_size_ratio": (0.0, 1.0),
     "reference_resolution": (640, 7680),
     "scope_dot_scale": (0.0, 10.0),
-    "style": (0, 5),
+    "style": (0, 9),
 }
 
 
@@ -155,7 +155,7 @@ def validate_crosshair_settings(settings: CrosshairSettings) -> tuple[CrosshairS
         setattr(corrected, field_name, result.value)
 
     # Validate style (0-5 for CS2)
-    style_result = validate_int(corrected.style, 0, 5, "style")
+    style_result = validate_int(corrected.style, 0, 9, "style")
     if not style_result.valid:
         warnings.append(style_result.error_message or "style: invalid value")
     elif style_result.clamped:
