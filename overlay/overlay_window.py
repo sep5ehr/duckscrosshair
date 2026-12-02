@@ -59,8 +59,11 @@ class OverlayWindow(QWidget):
         # Update renderer
         self.renderer.update_settings(crosshair_settings)
 
-        # Update window flags
+        # Updating Qt window flags can hide a top-level window; preserve its state.
+        was_visible = self.isVisible()
         self._update_window_flags()
+        if was_visible:
+            self.show()
 
         # Update position
         self._update_position()
