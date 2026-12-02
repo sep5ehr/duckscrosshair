@@ -305,10 +305,10 @@ class SettingsWindow(QMainWindow):
         limits = QGroupBox("Fullscreen and Legacy Game Compatibility")
         limits_layout = QVBoxLayout(limits)
         limits_text = QLabel(
-            "• The overlay works best in windowed or borderless-windowed mode.\\n"
-            "• For CS 1.6 and CS: Source, use -windowed -noborder at your desktop resolution.\\n"
-            "• This looks fullscreen but keeps Windows desktop composition available to the overlay.\\n"
-            "• Exclusive fullscreen can bypass desktop overlays; no generic safe overlay can guarantee visibility there.\\n"
+            "• The overlay works best in windowed or borderless-windowed mode.\n"
+            "• For CS 1.6 and CS: Source, use -windowed -noborder at your desktop resolution.\n"
+            "• This looks fullscreen but keeps Windows desktop composition available to the overlay.\n"
+            "• Exclusive fullscreen can bypass desktop overlays; no generic safe overlay can guarantee visibility there.\n"
             "• This app does not inject code into games or bypass anti-cheat systems."
         )
         limits_text.setWordWrap(True)
