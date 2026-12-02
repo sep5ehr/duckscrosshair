@@ -285,6 +285,49 @@ class SettingsWindow(QMainWindow):
         self.shortcuts_preview = PreviewWidget(self._renderer)
         self.shortcuts_preview.set_background(getattr(self._settings, "preview_background", "checkerboard"))
 
+    def _create_about_tab(self):
+        """Create the About and compatibility information tab."""
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(12)
+
+        from app.constants import APP_NAME, APP_VERSION
+        import PySide6
+
+        info = QGroupBox("Application")
+        info_layout = QFormLayout(info)
+        info_layout.addRow("Name:", QLabel(APP_NAME))
+        info_layout.addRow("Version:", QLabel(APP_VERSION))
+        info_layout.addRow("PySide6:", QLabel(PySide6.__version__))
+        layout.addWidget(info)
+
+        limits = QGroupBox("Fullscreen and Legacy Game Compatibility")
+        limits_layout = QVBoxLayout(limits)
+        limits_text = QLabel(
+            "• The overlay works best in windowed or borderless-windowed mode.\\n"
+            "• For CS 1.6 and CS: Source, use -windowed -noborder at your desktop resolution.\\n"
+            "• This looks fullscreen but keeps Windows desktop composition available to the overlay.\\n"
+            "• Exclusive fullscreen can bypass desktop overlays; no generic safe overlay can guarantee visibility there.\\n"
+            "• This app does not inject code into games or bypass anti-cheat systems."
+        )
+        limits_text.setWordWrap(True)
+        limits_layout.addWidget(limits_text)
+        layout.addWidget(limits)
+
+        tips = QLabel(
+            "If the crosshair disappears, confirm the overlay is enabled, select the correct monitor, "
+            "and switch the game to borderless mode."
+        )
+        tips.setWordWrap(True)
+        layout.addWidget(tips)
+        layout.addStretch()
+
+        self.about_preview = PreviewWidget(self._renderer)
+        self.about_preview.setMaximumWidth(250)
+        layout.addWidget(self.about_preview)
+        self.tabs.addTab(widget, "About")
+
     def _load_settings(self):
         """Load persisted settings into every settings control."""
         s = self._settings
@@ -366,6 +409,10 @@ class SettingsWindow(QMainWindow):
             self._on_hotkey_force_close,
             "Force Close"
         )
+    def _on_hotkey_force_close(self):
+        """Request a clean application shutdown from the emergency shortcut."""
+        self.force_close_requested.emit()
+
     def _on_overlay_toggled(self, enabled: bool):
         """Handle overlay enable/disable."""
         self._settings.overlay.enabled = enabled
