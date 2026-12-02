@@ -13,7 +13,7 @@ def universal_to_app(u: UniversalCrosshair) -> CrosshairSettings:
     s.opacity = u.alpha
     s.scale = float(getattr(u, "scale", 1.0) or 1.0)
     s.gap = int(round(u.inner_lines.offset))
-    s.length = int(round(u.inner_lines.length))
+    s.length = int(round(u.inner_lines.length)) if u.inner_lines.enabled else 0
     s.thickness = max(1, int(round(u.inner_lines.thickness)))
     s.size = max(1, int(round(u.center_dot.size)))
     s.outline_enabled = u.outline.enabled
@@ -42,6 +42,7 @@ def app_to_universal(s: CrosshairSettings, game: str = "cs2") -> UniversalCrossh
     u.alpha = s.opacity
     u.scale = float(getattr(s, "scale", 1.0) or 1.0)
     u.inner_lines.offset = s.gap
+    u.inner_lines.enabled = s.length > 0
     u.inner_lines.length = s.length
     u.inner_lines.thickness = s.thickness
     u.inner_lines.opacity = s.opacity
