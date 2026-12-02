@@ -1,6 +1,7 @@
 """System tray icon for the application."""
 
 import logging
+import sys
 from pathlib import Path
 from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtGui import QAction, QIcon, QPixmap, QPainter, QColor, QBrush, QPen
@@ -51,7 +52,8 @@ def create_crosshair_icon(size: int = 32, color: str = "#00FF00", outline_color:
 def load_app_icon() -> QIcon:
     """Load the application icon from resources."""
     # Try to load the ICO file first (best for Windows)
-    icons_dir = Path(__file__).parent.parent.parent / "resources" / "icons"
+    app_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    icons_dir = app_root / "resources" / "icons"
     ico_path = icons_dir / "duck_icon.ico"
     png_path = icons_dir / "duck_icon.png"
 
@@ -127,5 +129,6 @@ class TrayIcon(QSystemTrayIcon):
 
     def update_icon(self, color: str = "#00FF00", outline_color: str = "#000000"):
         """Update tray icon with new colors."""
-        self._icon = create_crosshair_icon(32, color, outline_color)
+        # Keep the application identity icon; crosshair colors belong in the preview.
+        self._icon = load_app_icon()
         self.setIcon(self._icon)
