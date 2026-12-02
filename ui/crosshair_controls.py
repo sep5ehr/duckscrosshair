@@ -101,12 +101,16 @@ DEFAULT_CROSSHAIR = CrosshairSettings(
         cs2_layout.addWidget(QLabel("Style:"), 0, 0)
         self.style_combo = QComboBox()
         self.style_combo.addItems([
-            "Classic (0)",
-            "Classic Static (1)",
-            "Legacy (2)",
-            "Legacy Static (3)",
-            "Classic Dynamic (4)",
-            "Follow Recoil (5)"
+            "Style 0 (Default)",
+            "Style 1",
+            "Style 2",
+            "Style 3",
+            "Style 4",
+            "Style 5",
+            "Style 6",
+            "Style 7",
+            "Style 8",
+            "Style 9 (Static Quad)"
         ])
         self.style_combo.setCurrentIndex(DEFAULT_CROSSHAIR.style)
         self.style_combo.currentIndexChanged.connect(self._emit_settings)
