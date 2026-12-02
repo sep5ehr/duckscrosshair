@@ -40,7 +40,7 @@ VALIDATION_RANGES: Final[dict] = {
     "split_size_ratio": (0.0, 1.0),
     "reference_resolution": (640, 7680),
     "scope_dot_scale": (0.0, 10.0),
-    "style": (0, 5),
+    "style": (0, 9),
 }
 
 # CS2 Share code alphabet (base32 variant)
