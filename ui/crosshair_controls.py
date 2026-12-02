@@ -84,6 +84,11 @@ DEFAULT_CROSSHAIR = CrosshairSettings(
         self.t_style_check.toggled.connect(self._emit_settings)
         style_layout.addWidget(self.t_style_check)
 
+        self.dot_only_btn = QPushButton("Apply Dot Only Preset")
+        self.dot_only_btn.setToolTip("Hide all arms and keep a center dot; choose any color above")
+        self.dot_only_btn.clicked.connect(self._apply_dot_only_preset)
+        style_layout.addWidget(self.dot_only_btn)
+
         layout.addWidget(style_group)
 
         # CS2-specific group
@@ -246,6 +251,13 @@ DEFAULT_CROSSHAIR = CrosshairSettings(
 
         # Update outline enabled state
         self._on_outline_toggled(settings.outline_enabled)
+
+    def _apply_dot_only_preset(self):
+        """Apply a dot-only layout while preserving the selected color and outline."""
+        self.gap_control.set_value(0)
+        self.length_control.set_value(0)
+        self.center_dot_check.setChecked(True)
+        self._emit_settings()
 
     def load_settings(self, settings: CrosshairSettings):
         """Public method to load settings."""
