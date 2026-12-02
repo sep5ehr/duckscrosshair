@@ -75,11 +75,12 @@ class CrosshairRenderer:
         outline_thickness = (s.outline_thickness if s.outline_enabled else 0) * scale
 
         # Draw crosshair lines
-        self._draw_crosshair_lines(
-            painter, center_x, center_y,
-            gap, length, thickness, outline_thickness,
-            main_color, outline_color, s.t_style
-        )
+        if length > 0:
+            self._draw_crosshair_lines(
+                painter, center_x, center_y,
+                gap, length, thickness, outline_thickness,
+                main_color, outline_color, s.t_style
+            )
 
         # Draw center dot
         if s.center_dot:
